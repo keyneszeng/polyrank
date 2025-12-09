@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: polyrank-backend
+    env: node
+    plan: starter
+    buildCommand: cd server && npm install && npm run build
+    startCommand: cd server && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: DATABASE_URL
+        sync: false
+      - key: POLYMARKET_DATA_API_URL
+        value: https://data-api.polymarket.com
+      - key: POLYMARKET_API_KEY
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+    healthCheckPath: /health
+

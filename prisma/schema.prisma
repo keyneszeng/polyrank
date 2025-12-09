@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 用户账户
+model User {
+  id            String    @id @default(cuid())
+  email         String?   @unique
+  walletAddress String?   @unique
+  name          String?
+  image         String?
+  isPremium     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  subscriptions Subscription[]
+  preferences   UserPreferences?
+
+  @@index([email])
+  @@index([walletAddress])
+}
+
+// 用户偏好设置
+model UserPreferences {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme     String   @default("dark")
+  language  String   @default("en")
+  emailNotifications Boolean @default(true)
+  pushNotifications  Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Polymarket 交易者数据
+model Trader {
+  id              String   @id @default(cuid())
+  address         String   @unique
+  username        String?
+  name            String?
+  pseudonym       String?
+  bio             String?  @db.Text
+  profileImage    String?
+  totalPnl        Decimal  @default(0) @db.Decimal(20, 2)
+  dailyPnl        Decimal  @default(0) @db.Decimal(20, 2)
+  weeklyPnl       Decimal  @default(0) @db.Decimal(20, 2)
+  monthlyPnl      Decimal  @default(0) @db.Decimal(20, 2)
+  totalVolume     Decimal  @default(0) @db.Decimal(20, 2)
+  winRate         Float    @default(0)
+  totalTrades     Int      @default(0)
+  wins            Int      @default(0)
+  losses          Int      @default(0)
+  avgHoldTime     Int?     // 平均持仓时间（秒）
+  maxWin          Decimal? @db.Decimal(20, 2)
+  maxLoss         Decimal? @db.Decimal(20, 2)
+  lastUpdated     DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  orders          Order[]
+  subscriptions   Subscription[]
+
+  @@index([address])
+  @@index([totalPnl])
+  @@index([dailyPnl])
+  @@index([weeklyPnl])
+  @@index([monthlyPnl])
+  @@index([winRate])
+}
+
+// 订单记录
+model Order {
+  id            String   @id @default(cuid())
+  traderId      String
+  trader        Trader   @relation(fields: [traderId], references: [id], onDelete: Cascade)
+  marketId      String
+  marketTitle   String
+  marketCategory String?
+  side          String   // "buy" or "sell"
+  outcome       String   // "yes" or "no"
+  amount        Decimal  @db.Decimal(20, 2)
+  price         Decimal  @db.Decimal(10, 4)
+  timestamp     DateTime
+  txHash        String?  @unique
+  isResolved    Boolean  @default(false)
+  result        String?  // "win" or "loss"
+  pnl           Decimal? @db.Decimal(20, 2)
+  createdAt     DateTime @default(now())
+
+  @@index([traderId])
+  @@index([marketId])
+  @@index([timestamp])
+  @@index([txHash])
+}
+
+// 订阅关系
+model Subscription {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  traderId      String
+  trader        Trader   @relation(fields: [traderId], references: [id], onDelete: Cascade)
+  notifyEmail   Boolean  @default(true)
+  notifyPush    Boolean  @default(true)
+  notifyWeb     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, traderId])
+  @@index([userId])
+  @@index([traderId])
+}
+
+// 通知记录
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // "new_order", "daily_summary", etc.
+  title     String
+  message   String
+  data      Json?    // 额外的通知数据
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+}
+

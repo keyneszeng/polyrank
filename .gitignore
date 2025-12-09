@@ -12,6 +12,7 @@ node_modules/
 
 # Production
 /build
+server/dist/
 
 # Misc
 .DS_Store
@@ -25,6 +26,7 @@ yarn-error.log*
 # Local env files
 .env*.local
 .env
+server/.env
 
 # Vercel
 .vercel
@@ -42,3 +44,5 @@ next-env.d.ts
 *.swp
 *.swo
 
+# OS
+Thumbs.db
